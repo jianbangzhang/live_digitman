@@ -1,0 +1,120 @@
+# =============================================================================
+# digital-human-livestream — 通用数字人直播系统 主配置文件
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# 数字人渲染配置
+# ---------------------------------------------------------------------------
+avatar:
+  model: "wav2lip"             # wav2lip | musetalk | ernrf | ultralight
+  avatar_id: "wav2lip256_avatar1"
+  fps: 25
+  batch_size: 4
+  asr_model: "mel"             # mel | whisper | hubert (audio feature extraction)
+
+# ---------------------------------------------------------------------------
+# TTS 语音合成配置
+# ---------------------------------------------------------------------------
+tts:
+  provider: "edge"             # edge | sovits | cosyvoice | fishspeech | omni | qwen
+  voice: "zh-CN-YunxiaNeural"  # EdgeTTS 音色
+  speed: 1.0
+  sample_rate: 16000
+
+# ---------------------------------------------------------------------------
+# 推流输出配置
+# ---------------------------------------------------------------------------
+streamout:
+  transport: "webrtc"          # webrtc | rtmp | virtual_camera
+  rtmp_url: ""                 # RTMP 推流地址（transport=rtmp 时必填）
+  port: 8010                   # HTTP 服务端口
+  webrtc_udp_min: 50000        # WebRTC UDP 端口范围
+  webrtc_udp_max: 51000
+
+# ---------------------------------------------------------------------------
+# LLM 大模型配置
+# ---------------------------------------------------------------------------
+llm:
+  provider: "openai_compatible" # openai_compatible | deepseek | qwen
+  base_url: "http://localhost:11434/v1"  # Ollama 本地
+  # base_url: "https://api.deepseek.com/v1"  # DeepSeek 云端
+  api_key: "ollama"            # 或通过环境变量 LLM_API_KEY 设置
+  model: "qwen2.5:7b"          # 模型名称
+  timeout: 30                  # API 超时（秒）
+  max_retries: 3               # 最大重试次数
+  fallback_reply: "网络有点卡，稍等一下哦~"
+
+# ---------------------------------------------------------------------------
+# 人设配置
+# ---------------------------------------------------------------------------
+persona:
+  config_dir: "config/personas" # 人设配置目录
+  active: "default"            # 当前激活的人设 ID
+  hot_reload: true             # 是否启用热加载
+
+# ---------------------------------------------------------------------------
+# 弹幕采集配置
+# ---------------------------------------------------------------------------
+danmaku:
+  platforms:                    # 启用的平台列表
+    - platform: "bilibili"
+      room_id: ""              # B 站直播间 ID
+      enabled: true
+    # - platform: "douyin"
+    #   room_id: ""
+    #   enabled: false
+    # - platform: "youtube"
+    #   room_id: ""
+    #   enabled: false
+  queue_size: 200              # 弹幕消息队列大小
+  max_retries: 10              # 断线重连最大次数
+  retry_delay: 5               # 重连间隔（秒）
+
+# ---------------------------------------------------------------------------
+# 内容过滤配置
+# ---------------------------------------------------------------------------
+filter:
+  input_enabled: true           # 是否启用输入过滤（弹幕 → LLM）
+  output_enabled: true          # 是否启用输出过滤（LLM → TTS）
+  wordlist_dir: "config/filter" # 词表目录
+  input_wordlist: "input_blacklist.txt"
+  output_wordlist: "output_blacklist.txt"
+  hot_reload: true              # 是否启用热加载
+  output_fallback: "这个问题我暂时回答不了哦~"
+
+# ---------------------------------------------------------------------------
+# 上下文记忆配置
+# ---------------------------------------------------------------------------
+memory:
+  ttl_seconds: 1800             # 用户上下文过期时间（30 分钟）
+  global_max_rounds: 100        # 全局对话最大轮次
+  per_user_max: 20              # 每用户上下文最大轮次
+  persist_path: "data/context_memory.json"  # 持久化路径
+  auto_save_interval: 300       # 自动保存间隔（秒）
+
+# ---------------------------------------------------------------------------
+# Pipeline 配置
+# ---------------------------------------------------------------------------
+pipeline:
+  mode: "danmaku"               # danmaku（弹幕驱动）| script（脚本驱动）| mixed
+  script_file: ""               # 脚本文件路径（mode=script/mixed 时使用）
+  gift_mode: "auto_thanks"      # 礼物处理：auto_thanks | pipeline | ignore
+  max_concurrent: 3             # 最大并发回复数
+
+# ---------------------------------------------------------------------------
+# 管理后台配置
+# ---------------------------------------------------------------------------
+admin:
+  enabled: true
+  host: "127.0.0.1"
+  port: 8010                   # 与主服务共用端口
+  cors_origins: ["*"]           # CORS 允许的来源
+
+# ---------------------------------------------------------------------------
+# 系统配置
+# ---------------------------------------------------------------------------
+system:
+  log_level: "INFO"             # DEBUG | INFO | WARNING | ERROR
+  log_file: "logs/livetalking.log"
+  data_dir: "data"             # 运行时数据目录
+  models_dir: "data/models"    # 模型权重目录

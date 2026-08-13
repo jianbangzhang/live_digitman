@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs><radialGradient id="bg" cx="50%" cy="50%"><stop offset="0%" stop-color="#f59e0b" stop-opacity="0.3"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0.08"/></radialGradient></defs>
+  <rect width="200" height="200" rx="100" fill="url(#bg)"/>
+  <!-- face -->
+  <ellipse cx="100" cy="105" rx="40" ry="45" fill="#fef3c7"/>
+  <!-- hair -->
+  <ellipse cx="100" cy="72" rx="48" ry="32" fill="#b45309"/>
+  <!-- eyes -->
+  <circle cx="85" cy="98" r="5" fill="#3b2506"/>
+  <circle cx="115" cy="98" r="5" fill="#3b2506"/>
+  <circle cx="86" cy="97" r="2" fill="white"/>
+  <circle cx="116" cy="97" r="2" fill="white"/>
+  <!-- smile -->
+  <path d="M88 118 Q100 130 112 118" fill="none" stroke="#3b2506" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- name label -->
+  <text x="100" y="175" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#f59e0b">小老师</text>
+</svg>

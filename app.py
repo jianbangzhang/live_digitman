@@ -43,6 +43,15 @@ from server.routes import setup_routes
 from server.rtc_manager import RTCManager
 from server.session_manager import session_manager
 
+# ─── 数字人直播插件层 ───
+from event_bus.event_bus import EventBus
+from event_bus.events import EventType
+from event_bus.pipeline import PipelineOrchestrator
+from plugins.llm.persona_manager import PersonaManager
+from plugins.llm.openai_compatible import OpenAICompatibleLLM
+from plugins.filter.wordlist_filter import WordlistFilter
+from plugins.memory.json_memory import ContextMemory
+
 import argparse
 import random
 import shutil
@@ -157,6 +166,116 @@ def main():
     session_manager.set_max_session(opt.max_session)
     session_manager.init_builder(build_avatar_session)
     rtc_manager = RTCManager(opt)
+
+    # ─── 数字人直播插件初始化 ───
+    logger.info("=" * 50)
+    logger.info("初始化数字人直播插件层...")
+    logger.info("=" * 50)
+
+    # 1. 事件总线
+    event_bus = EventBus()
+    logger.info("[plugin] EventBus 就绪")
+
+    # 2. 人设管理
+    persona_manager = PersonaManager(
+        config_dir="config/personas",
+        active_id="default",
+    )
+    persona_manager.start_watching()
+    logger.info(f"[plugin] PersonaManager: active={persona_manager.active.name}, personas={len(persona_manager.list_all())}")
+
+    # 3. 内容过滤
+    input_filter = None
+    output_filter = None
+    try:
+        input_filter = WordlistFilter(
+            wordlist_path="config/filter/input_blacklist.txt",
+            direction="input",
+        )
+        output_filter = WordlistFilter(
+            wordlist_path="config/filter/output_blacklist.txt",
+            direction="output",
+        )
+        logger.info(f"[plugin] ContentFilter: input={input_filter.stats['exact_words_count']} words, output={output_filter.stats['exact_words_count']} words")
+    except Exception as e:
+        logger.warning(f"[plugin] ContentFilter 初始化失败: {e}")
+
+    # 4. 上下文记忆
+    context_memory = ContextMemory(
+        ttl_seconds=1800,
+        persist_path="data/context_memory.json",
+    )
+    logger.info("[plugin] ContextMemory 就绪")
+
+    # 5. LLM 服务（优先本地 Ollama，失败则用云端）
+    llm_service = None
+    try:
+        llm_service = OpenAICompatibleLLM(
+            base_url=os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1"),
+            api_key=os.environ.get("LLM_API_KEY", "ollama"),
+            model=os.environ.get("LLM_MODEL", "qwen2.5:7b"),
+        )
+        healthy = asyncio.get_event_loop().run_until_complete(llm_service.health_check())
+        logger.info(f"[plugin] LLM: {llm_service.model} @ {llm_service._base_url} — {'✅ 可用' if healthy else '⚠️ 不可达'}")
+    except Exception as e:
+        logger.warning(f"[plugin] LLM 初始化失败: {e}, 回退到内置 llm_response")
+
+    # 6. 弹幕采集（启动时可选，通过管理后台控制）
+    danmaku_collector = None
+
+    # 7. Pipeline 编排
+    pipeline = PipelineOrchestrator(
+        event_bus=event_bus,
+        input_filter=input_filter,
+        output_filter=output_filter,
+        llm=llm_service,
+        persona_manager=persona_manager,
+        context_memory=context_memory,
+        avatar=None,  # 由会话管理器动态注入
+    )
+    logger.info("[plugin] Pipeline 就绪")
+
+    # 8. 管理后台
+    try:
+        from admin.admin_server import AdminServer, create_admin_app
+        admin_server = AdminServer()
+        admin_server.wire(
+            pipeline=pipeline,
+            persona_manager=persona_manager,
+            content_filter=input_filter,
+            llm=llm_service,
+            danmaku_collector=danmaku_collector,
+            event_bus=event_bus,
+        )
+        logger.info(f"[plugin] Admin 管理后台: http://127.0.0.1:{opt.listenport}/admin/")
+    except Exception as e:
+        logger.warning(f"[plugin] Admin 初始化失败: {e}")
+        admin_server = None
+
+    # 9. 启动上下文记忆后台任务
+    try:
+        loop = asyncio.get_event_loop()
+        loop.run_until_complete(context_memory.start_background_tasks())
+        logger.info("[plugin] ContextMemory 后台任务已启动")
+    except Exception as e:
+        logger.warning(f"[plugin] ContextMemory 后台任务启动失败: {e}")
+
+    logger.info("=" * 50)
+    logger.info("插件层初始化完成")
+    logger.info("=" * 50)
+
+    # 将组件注入 aiohttp app
+    appasync_plugins = {
+        "event_bus": event_bus,
+        "pipeline": pipeline,
+        "persona_manager": persona_manager,
+        "input_filter": input_filter,
+        "output_filter": output_filter,
+        "context_memory": context_memory,
+        "llm_service": llm_service,
+        "danmaku_collector": danmaku_collector,
+        "admin_server": admin_server,
+    }
     # share avatar_sessions (RTCManager handles it but routes.py expects it)
 
     # 虚拟摄像头或 RTMP 模式：启动后台渲染线程
@@ -175,6 +294,7 @@ def main():
     appasync["llm_response"] = llm_response
     appasync["opt"] = opt
     appasync["rtc_manager"] = rtc_manager
+    appasync.update(appasync_plugins)  # 注入所有插件组件
 
     appasync.on_shutdown.append(on_shutdown)
     appasync.router.add_post("/offer", offer)

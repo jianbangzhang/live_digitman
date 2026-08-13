@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>数字人直播 · 指挥中心</title>
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+/* ===== 主题变量 ===== */
+:root{color-scheme:dark;--r:4px;--r2:6px;--t:180ms cubic-bezier(.4,0,.2,1);font-size:14px}
+.light{--bg:#f3f5f9;--bg2:#fafbfd;--bg3:#fff;--bgh:#eef1f6;--bgi:#f0f2f7;--bd:#dce0e8;--bdl:#e9ecf3;--tx:#162232;--tx2:#59687a;--tx3:#8d99ab;--ac:#2563eb;--ac2:#1d4ed8;--acd:rgba(37,99,235,.08);--gr:#059669;--grd:rgba(5,150,105,.08);--rd:#dc2626;--rdd:rgba(220,38,38,.08);--am:#d97706;--amd:rgba(217,119,6,.08);--sh:0 1px 2px rgba(22,34,50,.04);--sh-h:0 4px 12px -2px rgba(22,34,50,.08);--hdr:#1e2d44;--texture:radial-gradient(1200px 600px at 100% -5%,rgba(37,99,235,.035),transparent 60%),radial-gradient(1000px 500px at -5% 105%,rgba(168,85,247,.025),transparent 60%)}
+.dark{--bg:#0a0e16;--bg2:#0f141f;--bg3:#151b28;--bgh:#1a2132;--bgi:#111724;--bd:#1c2538;--bdl:#172033;--tx:#c8d2e0;--tx2:#7d8ba3;--tx3:#4b5975;--ac:#3b82f6;--ac2:#2563eb;--acd:rgba(59,130,246,.1);--gr:#10b981;--grd:rgba(16,185,129,.1);--rd:#ef4444;--rdd:rgba(239,68,68,.1);--am:#f59e0b;--amd:rgba(245,158,11,.1);--sh:0 1px 2px rgba(0,0,0,.35);--sh-h:0 6px 18px -4px rgba(0,0,0,.5);--hdr:#2a3850;--texture:radial-gradient(1200px 600px at 100% -5%,rgba(59,130,246,.06),transparent 60%),radial-gradient(1000px 500px at -5% 105%,rgba(168,85,247,.04),transparent 60%)}
+.eye{--bg:#f3eee2;--bg2:#faf5ea;--bg3:#fff9f0;--bgh:#ede5d3;--bgi:#f0ead8;--bd:#ddd2bd;--bdl:#e8dfca;--tx:#382f22;--tx2:#756a55;--tx3:#a6946e;--ac:#2563eb;--ac2:#1d4ed8;--acd:rgba(37,99,235,.1);--gr:#059669;--grd:rgba(5,150,105,.1);--rd:#dc2626;--rdd:rgba(220,38,38,.1);--am:#d97706;--amd:rgba(217,119,6,.1);--sh:0 1px 2px rgba(56,47,34,.05);--sh-h:0 4px 12px -2px rgba(56,47,34,.1);--hdr:#6b5a3a;--texture:radial-gradient(1200px 600px at 100% -5%,rgba(180,140,60,.04),transparent 60%),radial-gradient(1000px 500px at -5% 105%,rgba(140,100,50,.02),transparent 60%)}
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Geist','Noto Sans SC',-apple-system,'PingFang SC',sans-serif;background:var(--bg);background-image:var(--texture);background-attachment:fixed;color:var(--tx);line-height:1.52;font-feature-settings:'tnum'1;-webkit-font-smoothing:antialiased}
+::selection{background:var(--acd);color:var(--ac)}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}::-webkit-scrollbar-thumb:hover{background:var(--tx3)}
+*:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-radius:2px}
+
+/* ===== Layout ===== */
+.app{display:flex;min-height:100dvh}
+nav{width:212px;background:var(--bg2);border-right:1px solid var(--bd);padding:14px 8px;display:flex;flex-direction:column;gap:1px;flex-shrink:0;transition:background .3s}
+main{flex:1;padding:0;overflow-y:auto;max-width:100%}
+
+/* header bar */
+.hbar{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--bd);background:var(--bg2);flex-shrink:0;position:sticky;top:0;z-index:10}
+.hbar::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--ac),transparent);opacity:.5}
+.hbar-l{display:flex;align-items:center;gap:10px;font-size:.82rem;font-weight:600;letter-spacing:-.01em}
+.hbar-l .dot{width:7px;height:7px;border-radius:50%;background:var(--gr);box-shadow:0 0 0 3px var(--grd)}
+.hbar-l .dot.off{background:var(--tx3);box-shadow:none}
+.hbar-r{display:flex;align-items:center;gap:12px;font-size:.74rem;color:var(--tx2)}
+.hbar-r .pill{padding:3px 9px;border-radius:100px;font-size:.68rem;font-weight:500;letter-spacing:.01em}
+.hbar-r .pill.on{background:var(--grd);color:var(--gr)}
+.hbar-r .pill.off{background:var(--bgi);color:var(--tx3)}
+.hbar-r button{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:var(--r);font-size:.72rem;color:var(--tx2);cursor:pointer;border:none;background:none;transition:var(--t)}
+.hbar-r button:hover{background:var(--bgh);color:var(--tx)}
+
+/* nav */
+nav .logo{padding:6px 8px 14px}
+nav .logo h1{font-size:.85rem;font-weight:600;letter-spacing:-.02em}
+nav .logo span{font-size:.66rem;color:var(--tx3);display:block;margin-top:1px}
+.nav-grp{margin-top:4px}.nav-grp-t{padding:4px 8px 2px;font-size:.6rem;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+.nav-i{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:var(--r);font-size:.74rem;font-weight:500;color:var(--tx2);cursor:pointer;transition:var(--t);border:none;background:none;width:100%;text-align:left}
+.nav-i:hover{background:var(--bgh);color:var(--tx)}
+.nav-i.on{background:var(--acd);color:var(--ac);box-shadow:inset 2px 0 0 var(--ac)}
+.nav-i i{font-size:1rem;flex-shrink:0;opacity:.65}.nav-i.on i{opacity:1}
+.nav-bot{margin-top:auto;padding-top:10px}
+.nav-bot button{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:var(--r);font-size:.72rem;color:var(--tx2);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:var(--t)}
+.nav-bot button:hover{background:var(--bgh);color:var(--tx)}
+.nav-bot i{font-size:.95rem;flex-shrink:0;opacity:.65}
+
+/* main content */
+.page{display:none;padding:18px 22px}.page.on{display:block;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== Cards ===== */
+.card{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:14px;overflow:hidden;transition:border-color var(--t),box-shadow var(--t)}
+.card:hover{border-color:rgba(59,130,246,.25);box-shadow:var(--sh-h)}
+.card-hd{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--bdl);font-size:.72rem;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.03em}
+.card-hd::before{content:'';display:block;width:3px;height:14px;border-radius:2px;background:var(--ac);flex-shrink:0}
+.card-bd{padding:14px}
+.card-nb .card-bd{padding:0}
+
+/* ===== KPI strip ===== */
+.kpi{display:grid;grid-template-columns:repeat(4,1fr)}
+.kpi-item{padding:14px 18px;border-right:1px solid var(--bdl);transition:var(--t);cursor:default}
+.kpi-item:last-child{border-right:none}
+.kpi-item:hover{background:var(--bgh)}
+.kpi-l{font-size:.62rem;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.kpi-v{font-size:1.7rem;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.kpi-v.g{color:var(--gr)}.kpi-v.a{color:var(--am)}.kpi-v.r{color:var(--rd)}
+.kpi-sub{font-size:.66rem;color:var(--tx3);margin-top:4px}
+
+/* ===== Grids ===== */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.gs{display:grid;grid-template-columns:280px 1fr;gap:12px}
+
+/* ===== Data rows ===== */
+.kv{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bdl);font-size:.76rem}
+.kv:last-child{border:none}
+.kv-k{color:var(--tx2)}.kv-v{font-weight:500}.kv-v.ok{color:var(--gr)}
+.kv-v.flex{display:flex;align-items:center;gap:6px}
+
+/* ===== Forms ===== */
+.fg{margin-bottom:11px}.fg-l{display:block;font-size:.62rem;font-weight:600;color:var(--tx3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+input,textarea,select{width:100%;padding:7px 10px;background:var(--bgi);border:1px solid var(--bd);border-radius:var(--r);color:var(--tx);font-size:.76rem;font-family:inherit;transition:var(--t);outline:none}
+input:hover,textarea:hover,select:hover{border-color:var(--tx3)}
+input:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acd)}
+textarea{resize:vertical;min-height:60px;font-family:'SF Mono','Fira Code',monospace;font-size:.72rem;line-height:1.6}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238d99ab' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:26px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:4px;padding:6px 13px;border-radius:var(--r);font-size:.74rem;font-weight:500;cursor:pointer;transition:var(--t);border:1px solid transparent;font-family:inherit;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--ac);color:#fff}.btn-p:hover{background:var(--ac2);box-shadow:0 0 0 3px var(--acd)}
+.btn-g{background:var(--gr);color:#fff}.btn-g:hover{filter:brightness(1.12)}
+.btn-r{background:transparent;color:var(--rd);border-color:var(--rdd)}.btn-r:hover{background:var(--rd);color:#fff}
+.btn-o{background:transparent;color:var(--tx2);border-color:var(--bd)}.btn-o:hover{background:var(--bgh);color:var(--tx)}
+.btn-xs{padding:3px 8px;font-size:.66rem}
+
+/* ===== Persona list ===== */
+.pli{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r);cursor:pointer;transition:var(--t);border:1px solid transparent;margin-bottom:1px}
+.pli:hover{background:var(--bgh);border-color:var(--bdl)}
+.pli.sel{background:var(--acd);border-color:rgba(59,130,246,.2);box-shadow:inset 2px 0 0 var(--ac)}
+.pli-name{font-size:.78rem;font-weight:500}.pli-meta{font-size:.66rem;color:var(--tx3)}
+.av{width:36px;height:36px;border-radius:50%;flex-shrink:0;overflow:hidden;background:var(--bgi)}
+.av img,.av svg{width:100%;height:100%;object-fit:cover}
+.av-lg{width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--bgi);border:2px solid var(--bd);flex-shrink:0}
+.av-lg img,.av-lg svg{width:100%;height:100%;object-fit:cover}
+
+/* ===== Event log ===== */
+.evt{display:flex;gap:10px;padding:6px 12px;border-bottom:1px solid var(--bdl);font-size:.74rem;align-items:flex-start;transition:var(--t)}
+.evt:hover{background:var(--bgh)}
+.evt-ts{font-size:.66rem;color:var(--tx3);flex-shrink:0;min-width:64px;font-family:'SF Mono',monospace}
+.evt-tag{font-size:.6rem;font-weight:600;text-transform:uppercase;padding:1px 5px;border-radius:2px;flex-shrink:0;min-width:42px;text-align:center}
+.evt-tag.dm{background:var(--acd);color:var(--ac)}.evt-tag.llm{background:var(--grd);color:var(--gr)}.evt-tag.sys{background:var(--amd);color:var(--am)}
+.evt-msg{color:var(--tx2);word-break:break-all}
+
+/* ===== Empty state ===== */
+.empty{padding:40px 20px;text-align:center;color:var(--tx3)}
+.empty i{font-size:2.5rem;display:block;margin-bottom:10px;opacity:.3}
+.empty p{font-size:.76rem}
+
+/* ===== Progress bar ===== */
+.bar{height:3px;background:var(--bgi);border-radius:2px;overflow:hidden;flex:1}
+.bar-f{height:100%;border-radius:2px;transition:width .6s ease}
+.bar-f.g{background:var(--gr)}.bar-f.a{background:var(--am)}.bar-f.r{background:var(--rd)}
+
+/* ===== Toast ===== */
+#toasts{position:fixed;top:10px;right:10px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.toast{padding:8px 14px;border-radius:var(--r);font-size:.74rem;font-weight:500;animation:ti .25s}
+.toast.ok{background:var(--grd);color:var(--gr)}.toast.er{background:var(--rdd);color:var(--rd)}
+@keyframes ti{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+
+/* skeleton */
+.skel{background:linear-gradient(90deg,var(--bgi) 25%,var(--bgh) 50%,var(--bgi) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--r)}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media(max-width:768px){.app{flex-direction:column}nav{width:100%;flex-direction:row;overflow-x:auto;padding:6px;gap:2px}.nav-grp,.nav-grp-t,.logo span,.nav-bot span{display:none}.nav-bot{padding-top:0}main{padding:0}.page{padding:10px}.hbar{padding:0 10px}.gs,.g2,.g3{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div class="app">
+<nav>
+  <div class="logo"><h1>数字人直播</h1><span>指挥中心 v3.0</span></div>
+  <div class="nav-grp"><div class="nav-grp-t">监 控</div>
+    <button class="nav-i on" data-pg="db"><i class="ph ph-gauge"></i>系统概览</button>
+    <button class="nav-i" data-pg="dm"><i class="ph ph-chat-centered-text"></i>弹幕实时</button>
+    <button class="nav-i" data-pg="log"><i class="ph ph-scroll"></i>系统日志</button>
+  </div>
+  <div class="nav-grp"><div class="nav-grp-t">管 理</div>
+    <button class="nav-i" data-pg="pers"><i class="ph ph-user-circle"></i>人设管理</button>
+    <button class="nav-i" data-pg="flt"><i class="ph ph-shield-check"></i>内容过滤</button>
+    <button class="nav-i" data-pg="cfg"><i class="ph ph-sliders"></i>LLM 配置</button>
+    <button class="nav-i" data-pg="ctrl"><i class="ph ph-play-circle"></i>直播控制</button>
+  </div>
+  <div class="nav-bot">
+    <button onclick="cyc()"><i class="ph ph-palette" id="thm"></i><span id="thmL">暗色模式</span></button>
+  </div>
+</nav>
+
+<main>
+<!-- ===== HEADER ===== -->
+<div class="hbar">
+  <div class="hbar-l"><div class="dot off" id="gd"></div><span id="hdrTitle">数字人直播指挥中心</span></div>
+  <div class="hbar-r">
+    <span>API <span id="apiLat" style="color:var(--gr);font-weight:500">--ms</span></span>
+    <span class="pill off" id="lb">已停止</span>
+    <button onclick="cyc()" title="切换主题"><i class="ph ph-palette"></i></button>
+  </div>
+</div>
+
+<!-- ===== Dashboard ===== -->
+<div class="page on" id="pg-db">
+  <div class="card" style="margin-bottom:14px"><div class="kpi">
+    <div class="kpi-item"><div class="kpi-l">弹幕总数</div><div class="kpi-v" id="s1">--</div><div class="kpi-sub">累计采集</div></div>
+    <div class="kpi-item"><div class="kpi-l">LLM 回复</div><div class="kpi-v g" id="s2">--</div><div class="kpi-sub">成功生成</div></div>
+    <div class="kpi-item"><div class="kpi-l">内容拦截</div><div class="kpi-v a" id="s3">--</div><div class="kpi-sub">输入 + 输出</div></div>
+    <div class="kpi-item"><div class="kpi-l">活跃人设</div><div class="kpi-v" id="s4">--</div><div class="kpi-sub">可用角色</div></div>
+  </div></div>
+  <div class="gs">
+    <div>
+      <div class="card"><div class="card-hd">系统详情</div><div class="card-bd" id="det"><div class="skel" style="height:140px"></div></div></div>
+      <div class="card"><div class="card-hd">健康状态</div><div class="card-bd" id="heal"><div class="skel" style="height:70px"></div></div></div>
+    </div>
+    <div>
+      <div class="card"><div class="card-hd">资源监控</div><div class="card-bd" id="mon"><div class="skel" style="height:70px"></div></div></div>
+      <div class="card"><div class="card-hd">事件 & 记忆</div><div class="card-bd" id="em"><div class="skel" style="height:100px"></div></div></div>
+      <div class="card card-nb" style="max-height:240px;overflow-y:auto"><div class="card-hd">最近事件</div><div class="card-bd" id="recent" style="padding:0"><div class="empty"><i class="ph ph-activity"></i><p>等待系统事件…</p></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Danmaku ===== -->
+<div class="page" id="pg-dm">
+  <div class="card card-nb" style="max-height:calc(100dvh - 100px);overflow-y:auto"><div class="card-hd">弹幕实时监控 <span style="font-weight:400;font-size:.65rem;color:var(--tx3)" id="dmC">0 条</span></div><div class="card-bd" id="dml" style="padding:0"><div class="empty"><i class="ph ph-chat-centered-text"></i><p>暂无弹幕数据</p></div></div></div>
+</div>
+
+<!-- ===== Logs ===== -->
+<div class="page" id="pg-log">
+  <div class="card card-nb" style="max-height:calc(100dvh - 100px);overflow-y:auto"><div class="card-hd">系统日志 <span style="font-weight:400;font-size:.65rem;color:var(--tx3)" id="logC">0 条</span></div><div class="card-bd" id="sysl" style="padding:0"><div class="empty"><i class="ph ph-scroll"></i><p>加载中…</p></div></div></div>
+</div>
+
+<!-- ===== Personas ===== -->
+<div class="page" id="pg-pers">
+  <div class="gs">
+    <div class="card" style="max-height:460px;overflow-y:auto"><div class="card-hd">人设列表 <span style="font-weight:400;font-size:.65rem;color:var(--tx3)" id="pcnt">0 套</span></div><div class="card-bd" id="plist" style="padding:6px"></div></div>
+    <div class="card"><div class="card-hd">编辑人设</div><div class="card-bd">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;padding:12px;background:var(--bgi);border-radius:var(--r2)">
+        <div class="av-lg"><img id="avImg" src="/admin/img/default.svg" alt=""></div>
+        <div><strong id="avName" style="font-size:.9rem">小助手</strong><div id="avScene" style="font-size:.7rem;color:var(--tx3)">通用聊天</div></div>
+      </div>
+      <form id="pf">
+        <div class="g2"><div class="fg"><label class="fg-l">ID</label><input id="pId" required></div><div class="fg"><label class="fg-l">角色名称</label><input id="pName" required></div></div>
+        <div class="fg"><label class="fg-l">性格特点</label><textarea id="pPers" rows="2"></textarea></div>
+        <div class="fg"><label class="fg-l">说话风格</label><textarea id="pSty" rows="2"></textarea></div>
+        <div class="g2"><div class="fg"><label class="fg-l">语气</label><select id="pTone"><option value="cheerful">活泼</option><option value="professional">专业</option><option value="calm">沉稳</option><option value="humorous">幽默</option></select></div><div class="fg"><label class="fg-l">场景</label><select id="pScen"><option value="general">通用</option><option value="livestream_shopping">直播带货</option><option value="customer_service">客服</option><option value="education">教育</option></select></div></div>
+        <div class="fg"><label class="fg-l">知识范围（逗号分隔）</label><input id="pKnow"></div>
+        <div class="fg"><label class="fg-l">回复规则（每行一条）</label><textarea id="pRule" rows="3"></textarea></div>
+        <div style="display:flex;gap:6px"><button type="submit" class="btn btn-p">保存</button><button type="button" class="btn btn-r btn-xs" onclick="delP()">删除</button><button type="button" class="btn btn-g btn-xs" onclick="actP()">设为当前</button></div>
+      </form>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== Filter ===== -->
+<div class="page" id="pg-flt">
+  <div class="card"><div class="card-hd">敏感词列表 <span style="font-weight:400;font-size:.65rem;color:var(--tx3)">精确匹配 · regex:正则 · #注释 · 保存即热加载</span></div><div class="card-bd">
+    <textarea id="wlC" rows="22" style="font-family:'SF Mono',monospace;font-size:.72rem;line-height:1.7"></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px"><span style="font-size:.7rem;color:var(--tx3)" id="fltS"></span><button class="btn btn-p" onclick="svWL()">保存并热加载</button></div>
+  </div></div>
+</div>
+
+<!-- ===== LLM Config ===== -->
+<div class="page" id="pg-cfg">
+  <div class="card" style="max-width:500px"><div class="card-hd">LLM 配置</div><div class="card-bd">
+    <div class="fg"><label class="fg-l">Provider</label><select id="llmP"><option value="openai_compatible">OpenAI Compatible</option></select></div>
+    <div class="fg"><label class="fg-l">模型名称</label><input id="llmM" placeholder="qwen2.5:7b"></div>
+    <div class="fg"><label class="fg-l">API 地址</label><input id="llmU" placeholder="http://localhost:11434/v1"></div>
+    <div class="fg"><label class="fg-l">API Key</label><input id="llmK" type="password" placeholder="ollama"></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-p" onclick="svLLM()">保存</button><button class="btn btn-o" onclick="testLLM()">测试连接</button></div><div id="llmT" style="margin-top:10px;font-size:.72rem"></div>
+  </div></div>
+</div>
+
+<!-- ===== Control ===== -->
+<div class="page" id="pg-ctrl">
+  <div class="g2">
+    <div class="card"><div class="card-hd">直播控制</div><div class="card-bd">
+      <div class="fg"><label class="fg-l">直播间 ID</label><input id="rid" placeholder="输入直播间 ID"></div>
+      <div class="fg"><label class="fg-l">平台</label><select id="plat"><option value="bilibili">B站</option><option value="douyin">抖音</option><option value="youtube">YouTube</option></select></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-g" onclick="startL()">开始直播</button><button class="btn btn-r" onclick="stopL()">停止直播</button></div>
+    </div></div>
+    <div class="card"><div class="card-hd">当前状态</div><div class="card-bd" id="liveSt" style="color:var(--tx3)">未启动</div></div>
+  </div>
+</div>
+
+</main></div><div id="toasts"></div>
+
+<script>
+// ===== Theme cycle =====
+const themes=['dark','light','eye'];let ti=themes.indexOf(localStorage.getItem('theme')||'dark');if(ti<0)ti=0;
+const h=document.documentElement;h.className=themes[ti];
+const thmNames={dark:'暗色模式',light:'亮色模式',eye:'护眼模式'};
+function updThm(){const t=themes[ti];document.getElementById('thmL').textContent=thmNames[t];document.getElementById('thm').className='ph '+(t==='dark'?'ph-moon':t==='light'?'ph-sun-dim':'ph-eye');}
+updThm();
+function cyc(){ti=(ti+1)%3;h.className=themes[ti];localStorage.setItem('theme',themes[ti]);updThm()}
+
+// ===== Nav =====
+document.querySelectorAll('.nav-i').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-i').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pg-'+b.dataset.pg).classList.add('on');
+  if(b.dataset.pg==='pers')rPers();if(b.dataset.pg==='flt')rWL();if(b.dataset.pg==='cfg')rLLM();
+}));
+
+// ===== API =====
+const A='/admin/api',t0=performance.now();
+async function G(p){const s=performance.now();try{const r=await fetch(A+p);document.getElementById('apiLat').textContent=Math.round(performance.now()-s)+'ms';return r.json()}catch(e){document.getElementById('apiLat').textContent='err';return{code:-1}}}
+async function Po(p,b){const r=await fetch(A+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function D(p){const r=await fetch(A+p,{method:'DELETE'});return r.json()}
+function T(m,t){const e=document.createElement('div');e.className='toast '+(t||'ok');e.textContent=m;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),3500)}
+const ts=t=>new Date(t*1000).toLocaleTimeString('zh-CN',{hour12:false});
+const rn=r=>r<0?'--':r;
+
+// ===== Dashboard =====
+async function rDB(){
+  const s=await G('/status');if(s.code!==0)return;const d=s.data,p=d.pipeline||{},run=p.running;
+  document.getElementById('lb').textContent=run?'直播中':'已停止';document.getElementById('lb').className='pill '+(run?'on':'off');
+  document.getElementById('gd').className='dot'+(run?'':' off');
+  document.getElementById('hdrTitle').textContent=run?'数字人直播 · 运行中':'数字人直播 · 指挥中心';
+  document.getElementById('s1').textContent=rn(p.danmaku_total);document.getElementById('s2').textContent=rn(p.reply_total);
+  document.getElementById('s3').textContent=rn((p.blocked_input||0)+(p.blocked_output||0));
+  document.getElementById('s4').textContent=d.persona?.active||'--';
+  const pa=d.persona||{},paId=pa.active||'default';
+  document.getElementById('det').innerHTML=`
+    <div class="kv"><span class="kv-k">活跃人设</span><span class="kv-v flex"><img src="/admin/img/${paId}.svg" style="width:22px;height:22px;border-radius:50%" onerror="this.style.display='none'">${pa.active||'-'}</span></div>
+    <div class="kv"><span class="kv-k">直播状态</span><span class="kv-v${run?' ok':''}">${run?'运行中':'已停止'}</span></div>
+    <div class="kv"><span class="kv-k">弹幕速率</span><span class="kv-v">${rn(p.danmaku_per_minute)} /分钟</span></div>
+    <div class="kv"><span class="kv-k">拦截输入</span><span class="kv-v">${rn(p.blocked_input)}</span></div>
+    <div class="kv"><span class="kv-k">拦截输出</span><span class="kv-v">${rn(p.blocked_output)}</span></div>
+    <div class="kv"><span class="kv-k">过滤规则</span><span class="kv-v">${d.filter?.exact_words_count||0}精确 + ${d.filter?.regex_patterns_count||0}正则</span></div>`;
+  const th=await G('/health');if(th.code===0){const g=th.data.gpu||{};
+    document.getElementById('heal').innerHTML=`<div class="kv"><span class="kv-k">服务</span><span class="kv-v ok">正常</span></div><div class="kv"><span class="kv-k">GPU</span><span class="kv-v">${g.available?g.name+' ('+g.mem_used+'/'+g.mem_total+'GB)':'不可用 (CPU 模式)'}</span></div><div class="kv"><span class="kv-k">LLM</span><span class="kv-v${th.data.llm?' ok':''}">${th.data.llm?'可用':'未连接'}</span></div>`}
+  const tm=await G('/monitor');if(tm.code===0){
+    document.getElementById('mon').innerHTML=`<div class="kv"><span class="kv-k">CPU</span><span style="width:100px"><div class="bar"><div class="bar-f a" style="width:${tm.data.cpu||0}%"></div></div></span></div><div class="kv"><span class="kv-k">内存</span><span style="width:100px"><div class="bar"><div class="bar-f g" style="width:${tm.data.mem||0}%"></div></div></span></div><div class="kv"><span class="kv-k">CPU</span><span class="kv-v">${tm.data.cpu||0}%</span></div><div class="kv"><span class="kv-k">内存</span><span class="kv-v">${tm.data.mem||0}%</span></div>`}
+  const te=await G('/memory');const tev=te.code===0?te.data:{};
+  document.getElementById('em').innerHTML=`<div class="kv"><span class="kv-k">事件总数</span><span class="kv-v">${rn(d.event_bus?.total_events)}</span></div><div class="kv"><span class="kv-k">事件/秒</span><span class="kv-v">${rn(d.event_bus?.events_per_second)}</span></div><div class="kv"><span class="kv-k">全局消息</span><span class="kv-v">${rn(tev.global_messages)}</span></div><div class="kv"><span class="kv-k">活跃用户</span><span class="kv-v">${rn(tev.user_count)}</span></div><div class="kv"><span class="kv-k">TTL</span><span class="kv-v">${rn(tev.ttl_seconds)}s</span></div>`;
+  // recent events
+  if(run){const dm=await G('/danmaku/log');if(dm.code===0&&dm.data.log.length){document.getElementById('recent').innerHTML=dm.data.log.slice(-10).reverse().map(l=>`<div class="evt"><span class="evt-ts">${ts(l.ts)}</span><span class="evt-tag dm">弹幕</span><span class="evt-msg">[${l.user}] ${l.msg}</span></div>`).join('')}}
+}
+
+// ===== Danmaku =====
+async function rDM(){const l=await G('/danmaku/log');if(l.code===0){const log=l.data.log;document.getElementById('dmC').textContent=log.length+' 条';document.getElementById('dml').innerHTML=log.length?log.reverse().map(l=>`<div class="evt"><span class="evt-ts">${ts(l.ts)}</span><span class="evt-tag dm">${l.platform||''}</span><span class="evt-msg"><strong>${l.user||''}:</strong> ${l.msg||''}</span></div>`).join(''):'<div class="empty"><i class="ph ph-chat-centered-text"></i><p>暂无弹幕</p></div>'}}
+
+// ===== Logs =====
+async function rLogs(){const l=await G('/logs?n=150');if(l.code===0){const logs=l.data.logs;document.getElementById('logC').textContent=logs.length+' 条';document.getElementById('sysl').innerHTML=logs.length?logs.reverse().map(l=>`<div class="evt"><span class="evt-ts">${ts(l.ts)}</span><span class="evt-tag sys">系统</span><span class="evt-msg">${l.msg}</span></div>`).join(''):'<div class="empty"><i class="ph ph-scroll"></i><p>暂无日志</p></div>'}}
+
+// ===== Persona =====
+let pers=[];
+async function rPers(){const r=await G('/personas');if(r.code===0){pers=r.data;document.getElementById('pcnt').textContent=pers.length+' 套';document.getElementById('plist').innerHTML=pers.map(p=>`<div class="pli ${p.id===document.getElementById('pId').value?'sel':''}" onclick="sP('${p.id}')"><div class="av"><img src="/admin/img/${p.id}.svg" alt="${p.name}" onerror="this.parentElement.innerHTML='<div style=width:36px;height:36px;border-radius:50%;background:var(--acd);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--ac);font-size:.85rem>${p.name[0]}</div>'"></div><div><div class="pli-name">${p.name}</div><div class="pli-meta">${p.scenario} · ${p.tone}</div></div></div>`).join('')}}
+function sP(id){const p=pers.find(x=>x.id===id);if(!p)return;['pId','pName'].forEach(k=>document.getElementById(k).value=p[k]||'');document.getElementById('pPers').value=p.personality||'';document.getElementById('pSty').value=p.style||'';document.getElementById('pKnow').value=(p.knowledge_scope||[]).join(', ');document.getElementById('pTone').value=p.tone||'cheerful';document.getElementById('pScen').value=p.scenario||'general';document.getElementById('pRule').value=(p.speaking_rules||[]).join('\n');document.getElementById('avImg').src='/admin/img/'+p.id+'.svg';document.getElementById('avName').textContent=p.name;document.getElementById('avScene').textContent=p.scenario;rPers()}
+document.getElementById('pf').onsubmit=async e=>{e.preventDefault();const d={id:pId.value,name:pName.value,personality:pPers.value,speaking_style:pSty.value,knowledge_scope:pKnow.value.split(',').map(s=>s.trim()).filter(Boolean),tone:pTone.value,scenario:pScen.value,speaking_rules:pRule.value.split('\n').map(s=>s.trim()).filter(Boolean)};const r=await Po('/persona',d);r.code===0?(T('人设已保存'),rPers()):T(r.msg||'失败','er')}
+async function delP(){if(!confirm('删除 '+pId.value+'？'))return;const r=await D('/personas/'+pId.value);r.code===0?(T('已删除'),rPers()):T('失败','er')}
+async function actP(){const r=await Po('/personas/'+pId.value+'/activate');r.code===0?T('当前角色: '+pId.value):T('失败','er')}
+
+// ===== Wordlist =====
+async function rWL(){const r=await G('/wordlist');if(r.code===0){document.getElementById('wlC').value=r.data.content||'';document.getElementById('fltS').textContent=(r.data.stats?.exact_words_count||0)+' 精确词 · '+(r.data.stats?.regex_patterns_count||0)+' 正则'}}
+async function svWL(){const r=await Po('/wordlist',{content:document.getElementById('wlC').value});r.code===0?(T('已保存并热加载'),rWL()):T('失败','er')}
+
+// ===== LLM =====
+async function rLLM(){const r=await G('/llm/config');if(r.code===0){document.getElementById('llmU').value=r.data.base_url||'';document.getElementById('llmM').value=r.data.model||''}}
+async function svLLM(){const r=await Po('/llm/config',{base_url:llmU.value,model:llmM.value,api_key:llmK.value});r.code===0?T('已保存'):T('失败','er')}
+async function testLLM(){document.getElementById('llmT').innerHTML='<span style="color:var(--tx3)">检测中…</span>';const r=await G('/health');document.getElementById('llmT').innerHTML=r.data?.llm?'<span style="color:var(--gr)">✅ 连接正常</span>':'<span style="color:var(--rd)">❌ 连接失败 — 检查 API 地址和 Key</span>'}
+
+// ===== Live =====
+async function startL(){const rid=document.getElementById('rid').value;if(!rid){T('请输入直播间ID','er');return};const r=await Po('/livestream/start',{room_id:rid});r.code===0?(T('直播已启动'),document.getElementById('liveSt').innerHTML='<span style="color:var(--gr);font-weight:500">● 运行中</span><br><span style="font-size:.72rem;color:var(--tx2)">直播间: '+rid+'</span>'):T(r.msg||'失败','er')}
+async function stopL(){const r=await Po('/livestream/stop');r.code===0?(T('已停止'),document.getElementById('liveSt').innerHTML='<span style="color:var(--tx3)">未启动</span>'):T('失败','er')}
+
+// ===== Poll =====
+setInterval(()=>{rDB();const pgs={dm:rDM,log:rLogs};for(const[k,v]of Object.entries(pgs)){if(document.getElementById('pg-'+k).classList.contains('on'))v()}},3000);
+rDB();rPers();rWL();rLLM();rLogs();
+</script>
+</body></html>
